@@ -9,80 +9,69 @@ function createCount() {
 }
 
 function addBuilding(count, building) {
-  const result = {
-    T: count.T,
-    P: count.P,
-    C: count.C,
+  return {
+    ...count,
+    [building]: count[building] + 1,
   };
-
-  result[building]++;
-  return result;
 }
 
 function getKey(count) {
   return `${count.T}-${count.P}-${count.C}`;
 }
 
-function maxProfit(totalTime) {
+function allSolutions(totalTime) {
   const reference = {};
 
   function solve(timeLeft) {
     if (timeLeft < 4) {
-      return {
-        profit: 0,
-        combos: [createCount()],
-      };
+      return [
+        {
+          profit: 0,
+          combo: createCount(),
+        },
+      ];
     }
 
     if (reference[timeLeft]) {
       return reference[timeLeft];
     }
 
-    let bestProfit = 0;
-    let bestCombos = [createCount()];
+    let results = [
+      {
+        profit: 0,
+        combo: createCount(),
+      },
+    ];
 
     for (const building of buildings) {
       if (timeLeft < building.buildTime) continue;
 
-      const next = solve(timeLeft - building.buildTime);
+      const nextResults = solve(timeLeft - building.buildTime);
 
-      const profit =
-        (timeLeft - building.buildTime) * building.income +
-        next.profit;
+      for (const item of nextResults) {
+        const profit =
+          (timeLeft - building.buildTime) * building.income +
+          item.profit;
 
-      if (profit <= 0) continue;
-
-      const currentCombos = [];
-
-      for (const combo of next.combos) {
-        currentCombos.push(addBuilding(combo, building.name));
-      }
-
-      if (profit > bestProfit) {
-        bestProfit = profit;
-        bestCombos = currentCombos;
-      } else if (profit === bestProfit) {
-        bestCombos.push(...currentCombos);
+        results.push({
+          profit,
+          combo: addBuilding(item.combo, building.name),
+        });
       }
     }
 
-    const seen = {};
-    const unique = [];
+    // Remove duplicate combinations while keeping the best profit
+    const map = new Map();
 
-    for (const combo of bestCombos) {
-      const key = getKey(combo);
+    for (const item of results) {
+      const key = getKey(item.combo);
 
-      if (!seen[key]) {
-        seen[key] = true;
-        unique.push(combo);
+      if (!map.has(key) || item.profit > map.get(key).profit) {
+        map.set(key, item);
       }
     }
 
-    reference[timeLeft] = {
-      profit: bestProfit,
-      combos: unique,
-    };
-
+    reference[timeLeft] = [...map.values()];
     return reference[timeLeft];
   }
 
@@ -90,18 +79,24 @@ function maxProfit(totalTime) {
 }
 
 function printResult(totalTime) {
-  const result = maxProfit(totalTime);
+  const results = allSolutions(totalTime);
 
+  results.sort((a, b) => b.profit - a.profit);
+
+  const maxProfit = results.length ? results[0].profit : 0;
+
+  console.log("----------------------------");
   console.log(`Time: ${totalTime}`);
-  console.log(`Max Earnings: ${result.profit}`);
+  console.log(`Max Earnings: ${maxProfit}`);
+  console.log(`Total combinations: ${results.length}`);
 
-  result.combos.forEach((combo, index) => {
+  results.forEach((item, index) => {
     console.log(
-      `Option ${index + 1} -> T: ${combo.T}, P: ${combo.P}, C: ${combo.C}`
+      `Option ${index + 1} -> Profit: ${item.profit}, T: ${item.combo.T}, P: ${item.combo.P}, C: ${item.combo.C}`
     );
   });
 
-  console.log("----------------------------");
+  console.log("----------------------------\n");
 }
 
 printResult(7);
